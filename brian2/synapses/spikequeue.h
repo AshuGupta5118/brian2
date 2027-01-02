@@ -62,13 +62,15 @@ public:
             vector< vector<int32_t> > queue_copy = queue; // does a real copy
             const double conversion_factor = dt / _dt;
             const size_t oldsize = queue.size();
-            const size_t newsize = (int)(oldsize * conversion_factor) + 1;
+            const size_t newsize = (int)(oldsize * conversion_factor) + 2;
             queue.clear();
             queue.resize(newsize);
             for (size_t i=0; i<oldsize; i++)
             {
-                vector<int32_t> spikes = queue_copy[(i + offset) % oldsize];
-                queue[(int)(i * conversion_factor + 0.5)] = spikes;
+                // for a bigger dt, several old time steps end up in the same new one
+                const vector<int32_t> &spikes = queue_copy[(i + offset) % oldsize];
+                vector<int32_t> &new_spikes = queue[(int)(i * conversion_factor + 0.5)];
+                new_spikes.insert(new_spikes.end(), spikes.begin(), spikes.end());
             }
             offset = 0;
         }
@@ -202,6 +204,11 @@ public:
         queue[offset].clear();
         // and advance to the next offset
         offset = (offset+1)%queue.size();
+    };
+
+    void step_back()
+    {
+        offset = (offset+queue.size()-1)%queue.size();
     };
 };
 

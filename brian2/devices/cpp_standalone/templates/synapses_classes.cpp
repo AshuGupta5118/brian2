@@ -75,6 +75,9 @@ public:
 
             int padding  = {{ openmp_pragma('get_thread_num') }}*(n_synapses/_nb_threads);
 
+            // prepare expects that the queue has already advanced to the next time step,
+            // but push_spikes only does this at the start of the step
+            queue[{{ openmp_pragma('get_thread_num') }}]->advance();
             queue[{{ openmp_pragma('get_thread_num') }}]->openmp_padding = padding;
             if (n_delays > 1)
     		    queue[{{ openmp_pragma('get_thread_num') }}]->prepare(&real_delays[padding], length, &sources[padding], length, _dt);
@@ -82,6 +85,7 @@ public:
     		    queue[{{ openmp_pragma('get_thread_num') }}]->prepare(&real_delays[0], 1, &sources[padding], length, _dt);
     		else  // no synapses
     		    queue[{{ openmp_pragma('get_thread_num') }}]->prepare((scalar *)NULL, 0, &sources[padding], length, _dt);
+            queue[{{ openmp_pragma('get_thread_num') }}]->step_back();
     	}
     }
 

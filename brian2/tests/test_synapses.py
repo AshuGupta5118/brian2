@@ -1513,6 +1513,28 @@ def test_changed_dt_spikes_in_queue():
     assert_allclose(mon.t[:], expected)
 
 
+@pytest.mark.standalone_compatible
+@pytest.mark.multiple_runs
+@pytest.mark.parametrize("new_dt", [0.05, 0.1, 0.2, 0.5])
+def test_changed_dt_keeps_all_spikes_in_queue(new_dt):
+    # one spike per time step, all of them arrive after the change of dt
+    defaultclock.dt = 0.1 * ms
+    source = SpikeGeneratorGroup(10, np.arange(10), np.arange(10) * 0.1 * ms)
+    target = NeuronGroup(10, "arrival : second\ncount : 1")
+    synapses = Synapses(
+        source, target, on_pre="arrival_post = t; count_post += 1", delay=1 * ms
+    )
+    synapses.connect(j="i")
+    run(1 * ms)
+    defaultclock.dt = new_dt * ms
+    run(2 * ms)
+    device.build(direct_call=False, **device.build_options)
+    # arrival times are rounded to the new dt
+    steps = np.floor(np.arange(10) * 0.1 / new_dt + 0.5 + 1e-6)
+    assert_equal(target.count[:], np.ones(10))
+    assert_allclose(target.arrival[:], (1 + steps * new_dt) * ms)
+
+
 @pytest.mark.codegen_independent
 def test_no_synapses():
     # Synaptic pathway but no synapses
